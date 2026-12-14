@@ -61,6 +61,13 @@ def head(title, desc, path, ld_list, og_type="website"):
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,900;1,900&family=Poppins:wght@400;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/assets/style.css">
+<script>window.dataLayer=window.dataLayer||[];function gtag(){{dataLayer.push(arguments);}}
+var jrC=null;try{{jrC=localStorage.getItem('jr_consent');}}catch(e){{}}
+gtag('consent','default',{{ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied',analytics_storage:'denied',wait_for_update:500}});
+if(jrC==='yes'){{gtag('consent','update',{{ad_storage:'granted',ad_user_data:'granted',ad_personalization:'granted',analytics_storage:'granted'}});}}
+gtag('js',new Date());</script>
+<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-MDN95P9H"></script>
+
 {lds}
 </head>
 <body>
@@ -88,6 +95,18 @@ def footer(ct):
 </div></footer>
 <div class="sticky-cta"><a class="btn" href="{store(ct+'_sticky')}">{APPLE} Jolly Roll'u ücretsiz indir</a></div>
 <script>(function(){{try{{var u=new URLSearchParams(location.search).get('utm_content');if(!u)return;u=u.replace(/[^\w-]/g,'').slice(0,40);document.querySelectorAll('a[href*="apps.apple.com"]').forEach(function(a){{a.href=a.href.replace(/ct=[^&]*/,'ct=meta_'+u);}});}}catch(e){{}}}})();</script>
+<div id="jr-cookie" class="cookie" hidden><p>Siteyi geliştirmek ve reklamlarımızı ölçmek için çerez kullanıyoruz. <a href="/gizlilik/">Ayrıntılar</a></p><div><button type="button" class="btn btn-sm btn-ghost" data-c="no">Reddet</button><button type="button" class="btn btn-sm" data-c="yes">Kabul et</button></div></div>
+<script>(function(){{
+var PIX='3643245272517743';
+function px(){{if(window.fbq)return;!function(f,b,e,v,n,t,s){{if(f.fbq)return;n=f.fbq=function(){{n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)}};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init',PIX);fbq('track','PageView');}}
+var c=null;try{{c=localStorage.getItem('jr_consent');}}catch(e){{}}
+var box=document.getElementById('jr-cookie');
+if(c==='yes'){{px();}}else if(c!=='no'){{box.hidden=false;}}
+box.addEventListener('click',function(e){{var v=e.target.getAttribute('data-c');if(!v)return;try{{localStorage.setItem('jr_consent',v);}}catch(x){{}}box.hidden=true;
+if(v==='yes'){{gtag('consent','update',{{ad_storage:'granted',ad_user_data:'granted',ad_personalization:'granted',analytics_storage:'granted'}});px();}}}});
+document.addEventListener('click',function(e){{var a=e.target.closest&&e.target.closest('a[href*="apps.apple.com"]');if(!a)return;
+gtag('event','app_store_click',{{link_url:a.href,page_path:location.pathname}});if(window.fbq)fbq('track','Lead',{{content_name:'App Store'}});}},true);
+}})();</script>
 </body>
 </html>
 """
@@ -236,8 +255,8 @@ def build_misc(paths):
 <p>Bu web sitesinde üyelik, form ya da yorum alanı yoktur; sizden ad, e-posta veya telefon gibi kişisel bilgi istemiyoruz.</p>
 <h2>Üçüncü taraf hizmetler</h2>
 <p>Site GitHub Pages üzerinde barındırılır ve yazı tipleri Google Fonts üzerinden yüklenir. Bu hizmetler, sayfayı size iletebilmek için IP adresi ve tarayıcı bilgisi gibi teknik verileri kendi politikaları kapsamında işleyebilir. Reklamlarımıza tıklayarak geldiyseniz bağlantıdaki kampanya etiketi, App Store'a geçtiğinizde hangi reklamdan geldiğinizi anlamamız için App Store bağlantısına eklenir.</p>
-<h2>Çerezler</h2>
-<p>Bu site kendi çerezini kullanmaz.</p>
+<h2>Çerezler ve ölçüm</h2>
+<p>Siteyi nasıl kullandığınızı anlamak için Google Analytics, reklamlarımızın sonuçlarını ölçmek için Meta Pikseli kullanırız. Bu araçlar yalnızca sitenin altındaki bildirimde <b>“Kabul et”</b> seçtiğinizde çerez kullanır ve Meta Pikseli ancak onayınızdan sonra yüklenir. “Reddet” seçerseniz çerez bırakılmaz; Google Analytics bu durumda yalnızca kimlik içermeyen, çerezsiz sinyaller gönderebilir. Tercihinizi değiştirmek için tarayıcınızın site verilerini temizlemeniz yeterlidir.</p>
 <h2>Değişiklikler</h2>
 <p>Bu politikayı zaman zaman güncelleyebiliriz; güncel sürüm her zaman bu sayfada yer alır.</p>
 </article></main>""" + footer("gizlilik")
