@@ -83,8 +83,8 @@ def footer(ct):
   </div>
   <p style="margin-top:26px">© 2026 Jolly Roll. Apple ve App Store, Apple Inc.'in ticari markalarıdır.</p>
 </div></footer>
-<script>(function(){{try{{var u=new URLSearchParams(location.search).get('utm_content');if(!u)return;u=u.replace(/[^\w-]/g,'').slice(0,40);document.querySelectorAll('a[href*="apps.apple.com"]').forEach(function(a){{a.href=a.href.replace(/ct=[^&]*/,'ct=meta_'+u);}});}}catch(e){{}}}})();</script>
 <div class="sticky-cta"><a class="btn" href="{store(ct+'_sticky')}">{APPLE} Jolly Roll'u ücretsiz indir</a></div>
+<script>(function(){{try{{var u=new URLSearchParams(location.search).get('utm_content');if(!u)return;u=u.replace(/[^\w-]/g,'').slice(0,40);document.querySelectorAll('a[href*="apps.apple.com"]').forEach(function(a){{a.href=a.href.replace(/ct=[^&]*/,'ct=meta_'+u);}});}}catch(e){{}}}})();</script>
 </body>
 </html>
 """
