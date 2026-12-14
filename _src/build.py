@@ -54,6 +54,9 @@ def head(title, desc, path, ld_list, og_type="website"):
 <meta property="og:image" content="{SITE}/assets/og.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/assets/favicon-48.png" sizes="48x48" type="image/png">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,900;1,900&family=Poppins:wght@400;600;700;800&display=swap" rel="stylesheet">
@@ -79,7 +82,7 @@ def footer(ct):
   <div class="cols">
     <div><a class="logo" href="/">Jolly <span>Roll</span></a><p style="margin-top:8px;max-width:320px">Arkadaşlarla ve çiftlerle tek telefonda oynanan parti oyunu. App Store'da ücretsiz.</p></div>
     <div><h4>Soru listeleri ve oyunlar</h4>{links}</div>
-    <div><h4>Uygulama</h4><a href="{store(ct+'_footer')}">App Store'dan indir</a><a href="/#sss">Sık sorulan sorular</a></div>
+    <div><h4>Uygulama</h4><a href="{store(ct+'_footer')}">App Store'dan indir</a><a href="/#sss">Sık sorulan sorular</a><a href="/gizlilik/">Gizlilik</a></div>
   </div>
   <p style="margin-top:26px">© 2026 Jolly Roll. Apple ve App Store, Apple Inc.'in ticari markalarıdır.</p>
 </div></footer>
@@ -215,7 +218,7 @@ def build_home():
         f.write(out)
 
 def build_misc(paths):
-    urls = ["/"] + paths
+    urls = ["/"] + paths + ["/gizlilik/"]
     sm = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
     for u in urls:
         sm += f"  <url><loc>{SITE}{u}</loc><lastmod>{TODAY.isoformat()}</lastmod></url>\n"
@@ -224,6 +227,22 @@ def build_misc(paths):
     open(os.path.join(OUT, "robots.txt"), "w").write(f"User-agent: *\nAllow: /\n\nSitemap: {SITE}/sitemap.xml\n")
     open(os.path.join(OUT, "CNAME"), "w").write("jollyroll.online\n")
     open(os.path.join(OUT, ".nojekyll"), "w").write("")
+
+    gz = head("Gizlilik Politikası | Jolly Roll", "jollyroll.online web sitesinin gizlilik politikası.", "/gizlilik/", [])
+    gz += f"""<main><div class="narrow article-head"><div class="crumbs"><a href="/">Jolly Roll</a> › Gizlilik</div><h1>Gizlilik Politikası</h1><p class="updated">Güncellendi: {TODAY_TR}</p></div>
+<article class="narrow prose">
+<p>Bu sayfa, <b>jollyroll.online</b> web sitesini ziyaret ettiğinizde hangi bilgilerin işlendiğini açıklar. Jolly Roll uygulamasının gizlilik bilgileri için uygulamanın <a href="{STORE}">App Store sayfasındaki</a> “Uygulama Gizliliği” bölümüne bakabilirsiniz.</p>
+<h2>Topladığımız bilgiler</h2>
+<p>Bu web sitesinde üyelik, form ya da yorum alanı yoktur; sizden ad, e-posta veya telefon gibi kişisel bilgi istemiyoruz.</p>
+<h2>Üçüncü taraf hizmetler</h2>
+<p>Site GitHub Pages üzerinde barındırılır ve yazı tipleri Google Fonts üzerinden yüklenir. Bu hizmetler, sayfayı size iletebilmek için IP adresi ve tarayıcı bilgisi gibi teknik verileri kendi politikaları kapsamında işleyebilir. Reklamlarımıza tıklayarak geldiyseniz bağlantıdaki kampanya etiketi, App Store'a geçtiğinizde hangi reklamdan geldiğinizi anlamamız için App Store bağlantısına eklenir.</p>
+<h2>Çerezler</h2>
+<p>Bu site kendi çerezini kullanmaz.</p>
+<h2>Değişiklikler</h2>
+<p>Bu politikayı zaman zaman güncelleyebiliriz; güncel sürüm her zaman bu sayfada yer alır.</p>
+</article></main>""" + footer("gizlilik")
+    os.makedirs(os.path.join(OUT, "gizlilik"), exist_ok=True)
+    open(os.path.join(OUT, "gizlilik", "index.html"), "w", encoding="utf-8").write(gz)
     nf = head("Sayfa bulunamadı | Jolly Roll", "Aradığın sayfa bulunamadı.", "/404.html", []).replace('<meta name="robots" content="index,follow,max-image-preview:large">', '<meta name="robots" content="noindex">')
     nf += f'<main class="narrow article-head"><h1>Bu sayfa kaybolmuş 🎲</h1><p class="lead">Aradığın sayfayı bulamadık. <a href="/">Ana sayfaya dön</a> ya da oyuna başla.</p><p style="margin-top:20px"><a class="btn" href="{store("404")}">{APPLE} Jolly Roll\'u indir</a></p></main>' + footer("404")
     open(os.path.join(OUT, "404.html"), "w", encoding="utf-8").write(nf)
