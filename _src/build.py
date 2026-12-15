@@ -8,6 +8,14 @@ STORE = "https://apps.apple.com/tr/app/id6764370366"
 OUT = os.path.join(os.path.dirname(__file__), "..")
 TODAY = datetime.date(2026, 12, 14)
 TODAY_TR = "14 Aralık 2026"
+AYLAR = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"]
+
+def page_date(p):
+    """Sayfanın yayın tarihi: content.py'de "date": "YYYY-MM-DD" varsa o, yoksa TODAY."""
+    return datetime.date.fromisoformat(p["date"]) if p.get("date") else TODAY
+
+def tr_date(d):
+    return f"{d.day} {AYLAR[d.month - 1]} {d.year}"
 
 APPLE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16.4 12.6c0-2.4 2-3.6 2.1-3.7-1.2-1.7-3-1.9-3.6-2-1.5-.2-3 .9-3.7.9-.8 0-2-.9-3.2-.9-1.7 0-3.2 1-4 2.4-1.7 3-.4 7.4 1.2 9.8.8 1.2 1.8 2.5 3 2.4 1.2 0 1.7-.8 3.1-.8 1.5 0 1.9.8 3.2.8 1.3 0 2.1-1.2 2.9-2.4.9-1.4 1.3-2.7 1.3-2.8 0 0-2.4-1-2.3-3.7zM14 5.4c.7-.8 1.1-1.9 1-3-1 0-2.1.7-2.8 1.5-.6.7-1.2 1.8-1 2.9 1.1.1 2.1-.6 2.8-1.4z"/></svg>'
 
@@ -126,6 +134,7 @@ def faq_ld(faqs):
 def build_page(p):
     path = f"/{p['slug']}/"
     ct = p["ct"]
+    pd = page_date(p)
     blocks, toc = [], []
     count = 0
     for i, sec in enumerate(p["sections"]):
@@ -146,11 +155,14 @@ def build_page(p):
         if i == 0 or (i == len(p["sections"]) // 2 and len(p["sections"]) > 3):
             c = p["ctas"][0 if i == 0 else 1]
             blocks.append(inline_cta(c[0], c[1], c[2], f"{ct}_{'ust' if i == 0 else 'orta'}"))
-    rel = [x for x in PAGES if x["slug"] != p["slug"]][:3]
+    if p.get("related"):
+        rel = [x for s in p["related"] for x in PAGES if x["slug"] == s][:3]
+    else:
+        rel = [x for x in PAGES if x["slug"] != p["slug"]][:3]
     related = "".join(f'<a class="card" href="/{r["slug"]}/"><div class="emoji">{r["emoji"]}</div><h3 style="margin-top:10px">{esc(r["nav"])}</h3><p>{esc(r["card"])}</p><span class="more">Listeyi aç →</span></a>' for r in rel)
     lds = [
         {"@context": "https://schema.org", "@type": "Article", "headline": p["h1"], "description": p["desc"],
-         "inLanguage": "tr", "datePublished": TODAY.isoformat(), "dateModified": TODAY.isoformat(),
+         "inLanguage": "tr", "datePublished": pd.isoformat(), "dateModified": pd.isoformat(),
          "author": {"@type": "Organization", "name": "Jolly Roll"},
          "publisher": {"@type": "Organization", "name": "Jolly Roll", "logo": {"@type": "ImageObject", "url": SITE + "/assets/og.jpg"}},
          "image": SITE + "/assets/og.jpg", "mainEntityOfPage": SITE + path},
@@ -165,7 +177,7 @@ def build_page(p):
   <div class="crumbs"><a href="/">Jolly Roll</a> › {esc(p['nav'])}</div>
   <h1>{esc(p['h1'])}</h1>
   <p class="lead">{p['lead']}</p>
-  <p class="updated">Güncellendi: {TODAY_TR}</p>
+  <p class="updated">Güncellendi: {tr_date(pd)}</p>
   <nav class="toc" aria-label="İçindekiler"><strong>İçindekiler</strong><ol>{''.join(toc)}<li><a href="#sss">Sık sorulan sorular</a></li></ol></nav>
 </div>
 <article class="narrow prose">
@@ -237,10 +249,11 @@ def build_home():
         f.write(out)
 
 def build_misc(paths):
-    urls = ["/"] + paths + ["/gizlilik/"]
+    latest = max([TODAY] + [page_date(p) for p in PAGES])
+    urls = [("/", latest)] + [(f"/{p['slug']}/", page_date(p)) for p in PAGES] + [("/gizlilik/", TODAY)]
     sm = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
-    for u in urls:
-        sm += f"  <url><loc>{SITE}{u}</loc><lastmod>{TODAY.isoformat()}</lastmod></url>\n"
+    for u, d in urls:
+        sm += f"  <url><loc>{SITE}{u}</loc><lastmod>{d.isoformat()}</lastmod></url>\n"
     sm += "</urlset>\n"
     open(os.path.join(OUT, "sitemap.xml"), "w").write(sm)
     open(os.path.join(OUT, "robots.txt"), "w").write(f"User-agent: *\nAllow: /\n\nSitemap: {SITE}/sitemap.xml\n")
