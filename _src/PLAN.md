@@ -21,24 +21,27 @@ Ara hedefler: Şubat 2027 sonu ~200/ay, Nisan 2027 sonu ~500/ay, Haziran 2027 ~1
 - /kiz-kiza-oynanacak-oyunlar/ (15 Ara 2026) — 15 oyun + 40 sohbet sorusu
 - /sevgiliye-sorulacak-sorular/ (15 Ara 2026) — 100 soru
 - /hangisini-tercih-edersin-sorulari/ (15 Ara 2026) — 100 soru
+- /dogum-gunu-oyunlari/ (22 Ara 2026) — 20 oyun + 40 soru
+- /iki-dogru-bir-yalan/ (22 Ara 2026) — kurallar + 100 örnek cümle
+- /arkadaslara-sorulacak-sorular/ (22 Ara 2026) — 100 soru
 
 ## Sıradaki konular (yukarıdan aşağı)
-1. dogum-gunu-oyunlari — Doğum günü partisi oyunları (yetişkin/arkadaş)
-2. iki-dogru-bir-yalan — İki doğru bir yalan örnekleri
-3. arkadaslara-sorulacak-sorular — Arkadaşa sorulacak sorular
-4. sevgiliyle-oynanacak-oyunlar — Sevgiliyle evde oynanacak oyunlar (Sevgililer Günü sayfasından önce yayınlanırsa ona iç link verir)
-5. sevgililer-gunu-oyunlari — 14 Şubat için (Ocak sonunda yayınla, ~25 Oca 2027 haftası)
-6. telefonla-oynanan-parti-oyunlari — Telefonla oynanan grup oyunları
-7. komik-ceza-fikirleri — Oyunlar için komik ceza fikirleri
-8. tanisma-oyunlari — Buz kırıcı / tanışma oyunları
-9. bayram-aile-oyunlari — Bayramda aileyle oyunlar (Ramazan Bayramı ~20 Mart 2027; Şubat sonu yayınla)
-10. kamp-ve-tatil-oyunlari — Kampta ve tatilde oynanacak oyunlar (bahara doğru öne al, Nisan–Mayıs)
-11. doğruluk soruları sadece (dogruluk-sorulari) / cesaret görevleri sadece (cesaret-gorevleri)
-12. kim-daha-cok-sorulari-sevgili — Çiftler için kim daha çok
-13. (yeni fikir) pijama-partisi-oyunlari — kız kıza sayfasından ayrı, pijama partisi niyetine odaklı
-14. (yeni fikir) zor-hangisini-tercih-edersin / sevgiliye-hangisini-tercih-edersin — tercih sayfası tutarsa alt niyet sayfaları
-15. (yeni fikir) yilbasi-oyunlari sayfasını 2027 için güncelle (Aralık 2027 başı)
+1. sevgiliyle-oynanacak-oyunlar — Sevgiliyle evde oynanacak oyunlar (Sevgililer Günü sayfasından önce yayınlanırsa ona iç link verir)
+2. telefonla-oynanan-parti-oyunlari — Telefonla oynanan grup oyunları
+3. komik-ceza-fikirleri — Oyunlar için komik ceza fikirleri
+4. sevgililer-gunu-oyunlari — 14 Şubat için (Ocak sonunda yayınla, ~25 Oca 2027 haftası)
+5. tanisma-oyunlari — Buz kırıcı / tanışma oyunları (iki doğru bir yalan sayfasına iç link)
+6. bayram-aile-oyunlari — Bayramda aileyle oyunlar (Ramazan Bayramı ~20 Mart 2027; Şubat sonu yayınla)
+7. kamp-ve-tatil-oyunlari — Kampta ve tatilde oynanacak oyunlar (bahara doğru öne al, Nisan–Mayıs)
+8. doğruluk soruları sadece (dogruluk-sorulari) / cesaret görevleri sadece (cesaret-gorevleri)
+9. kim-daha-cok-sorulari-sevgili — Çiftler için kim daha çok
+10. (yeni fikir) pijama-partisi-oyunlari — kız kıza sayfasından ayrı, pijama partisi niyetine odaklı
+11. (yeni fikir) zor-hangisini-tercih-edersin / sevgiliye-hangisini-tercih-edersin — tercih sayfası tutarsa alt niyet sayfaları
+12. (yeni fikir) yilbasi-oyunlari sayfasını 2027 için güncelle (Aralık 2027 başı)
+13. (yeni fikir) beni-ne-kadar-taniyorsun-sorulari — arkadaş/sevgili testi (arkadaşa sorulacak sorular sayfasındaki 10 soruluk testten büyütülür)
+14. (yeni fikir) dogum-gunu-mesajlari değil; sevgiliye-dogum-gunu-surprizi-oyunlari — doğum günü sayfası tutarsa alt niyet
 
 ## Günlük
 - 14 Ara 2026: Site kuruldu, 6 sayfa + gizlilik, Search Console doğrulandı, sitemap gönderildi, GA4 + Meta Pikseli (3643245272517743) çerez onaylı eklendi.
 - 15 Ara 2026: 3 sayfa eklendi (kız kıza oyunlar, sevgiliye 100 soru, hangisini tercih edersin 100 soru). build.py: sayfa başına "date" (yayın tarihi, sitemap lastmod) ve "related" (ilgili kartlar) alanları eklendi; eski sayfalar etkilenmedi. Kamp/tatil konusu mevsimi gelince yapılmak üzere aşağı alındı.
+- 22 Ara 2026: 3 sayfa eklendi (doğum günü oyunları 20 oyun + 40 soru, iki doğru bir yalan 100 örnek, arkadaşa sorulacak 100 soru). Sevgililer Günü sayfası Ocak sonuna bırakıldı.
