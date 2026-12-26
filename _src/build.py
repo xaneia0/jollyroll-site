@@ -1,26 +1,72 @@
 #!/usr/bin/env python3
-"""jollyroll.online statik site üreticisi. Çalıştır: python3 build.py"""
-import json, os, re, html, datetime
-from content import PAGES, HOME
+"""jollyroll.online statik site üreticisi (çok dilli). Repo kökünden çalıştır: python3 _src/build.py
+
+- Türkçe içerik: _src/content.py  -> site kökü (/)
+- Diğer diller:  _src/i18n/<kod>.py -> /<kod>/
+- Aynı konudaki sayfalar "key" ile eşleşir; hreflang etiketleri buna göre üretilir.
+  Türkçe sayfaların key'leri aşağıdaki TR_KEYS sözlüğünde.
+"""
+import json, os, re, html, datetime, importlib, sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 SITE = "https://jollyroll.online"
-STORE = "https://apps.apple.com/tr/app/id6764370366"
-OUT = os.path.join(os.path.dirname(__file__), "..")
+APP_ID = "6764370366"
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 TODAY = datetime.date(2026, 12, 14)
-TODAY_TR = "14 Aralık 2026"
-AYLAR = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"]
 
-def page_date(p):
-    """Sayfanın yayın tarihi: content.py'de "date": "YYYY-MM-DD" varsa o, yoksa TODAY."""
-    return datetime.date.fromisoformat(p["date"]) if p.get("date") else TODAY
-
-def tr_date(d):
-    return f"{d.day} {AYLAR[d.month - 1]} {d.year}"
+TR_KEYS = {
+    "dogruluk-mu-cesaret-mi-sorulari": "dcm",
+    "ben-hic-sorulari": "nhie",
+    "kim-daha-cok-sorulari": "mlt",
+    "ciftlere-sorulacak-sorular": "couples",
+    "evde-arkadaslarla-oynanacak-oyunlar": "homegames",
+    "yilbasi-oyunlari": "newyear",
+}
 
 APPLE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16.4 12.6c0-2.4 2-3.6 2.1-3.7-1.2-1.7-3-1.9-3.6-2-1.5-.2-3 .9-3.7.9-.8 0-2-.9-3.2-.9-1.7 0-3.2 1-4 2.4-1.7 3-.4 7.4 1.2 9.8.8 1.2 1.8 2.5 3 2.4 1.2 0 1.7-.8 3.1-.8 1.5 0 1.9.8 3.2.8 1.3 0 2.1-1.2 2.9-2.4.9-1.4 1.3-2.7 1.3-2.8 0 0-2.4-1-2.3-3.7zM14 5.4c.7-.8 1.1-1.9 1-3-1 0-2.1.7-2.8 1.5-.6.7-1.2 1.8-1 2.9 1.1.1 2.1-.6 2.8-1.4z"/></svg>'
 
-def store(ct):
-    return f"{STORE}?ct={ct}"
+# Dil ayarları ve arayüz metinleri. "store": o dildeki App Store linki (TR için tr mağazası, diğerlerinde
+# kullanıcının kendi ülkesine yönlenen genel link).
+LANGS = {
+ "tr": dict(name="Türkçe", locale="tr_TR", dir="ltr", prefix="", store=f"https://apps.apple.com/tr/app/id{APP_ID}", module="content",
+   months=["Ocak","Şubat","Mart","Nisan","Mayıs","Haziran","Temmuz","Ağustos","Eylül","Ekim","Kasım","Aralık"], date="{d} {m} {y}",
+   download="İndir", nav=[("dcm","Doğruluk mu Cesaret mi"),("nhie","Ben Hiç"),("homegames","Ev Oyunları")],
+   tagline="Arkadaşlarla ve çiftlerle tek telefonda oynanan parti oyunu. App Store'da ücretsiz.",
+   f_lists="Soru listeleri ve oyunlar", f_app="Uygulama", f_dl="App Store'dan indir", faq="Sık sorulan sorular", privacy="Gizlilik",
+   tm="Apple ve App Store, Apple Inc.'in ticari markalarıdır.", sticky="Jolly Roll'u ücretsiz indir", free_dl="Ücretsiz indir",
+   cookie="Siteyi geliştirmek ve reklamlarımızı ölçmek için çerez kullanıyoruz.", details="Ayrıntılar", reject="Reddet", accept="Kabul et",
+   open_list="Listeyi aç →", updated="Güncellendi", toc="İçindekiler", related="Bunlar da hoşuna gidebilir", langs="Diller",
+   eyebrow="Arkadaş &amp; çift akşamları için", h1="Telefonu ortaya koy, <em>gece başlasın.</em>", hero_cta="App Store'dan ücretsiz indir",
+   see_modes="Modları gör", meta="iPhone için · Ücretsiz indir · Türkçe", modes_t="Her ortama bir mod",
+   modes_s="Kalabalık bir ev partisi de olabilir, iki kişilik bir çift akşamı da. Jolly Roll'da hangi ortamdaysanız ona uygun bir oyun var.",
+   how_t="Nasıl oynanır?", guides_t="Ücretsiz soru listeleri ve oyun fikirleri",
+   guides_s="Uygulamayı indirmeden önce bile işinize yarasın diye hazırladık. Hepsi yazdırılabilir, ekran görüntüsü alınabilir, arkadaş grubuna atılabilir.",
+   band_t="Bu akşamın oyunu hazır.", band_s="Jolly Roll'u indir, telefonu ortaya koy, gerisini oyun halletsin.",
+   alt_bomb="Jolly Roll Saatli Bomba modu", alt_dcm="Jolly Roll Doğruluk mu Cesaret mi modu",
+   app_name="Jolly Roll - Parti Oyunları", app_desc="Arkadaşlarla ve çiftlerle tek telefonda oynanan parti oyunu: Saatli Bomba, Doğruluk mu Cesaret mi, Kim Daha Çok, Ben Hiç ve daha fazlası.",
+   currency="TRY", faq_id="sss", modes_id="modlar", ct=""),
+}
+
+def load_langs():
+    """_src/i18n altındaki her dil dosyası kendi UI sözlüğünü (UI) ve içeriğini (HOME, PAGES) taşır."""
+    d = os.path.join(os.path.dirname(os.path.abspath(__file__)), "i18n")
+    if not os.path.isdir(d):
+        return
+    for fn in sorted(os.listdir(d)):
+        if fn.endswith(".py") and not fn.startswith("_"):
+            code = fn[:-3]
+            mod = importlib.import_module(f"i18n.{code}")
+            ui = dict(mod.UI)
+            ui.setdefault("prefix", f"/{code}")
+            ui.setdefault("store", f"https://apps.apple.com/app/id{APP_ID}")
+            ui.setdefault("dir", "ltr")
+            ui.setdefault("ct", f"{code}_")
+            ui["module"] = f"i18n.{code}"
+            LANGS[code] = ui
+
+CONTENT = {}   # code -> (HOME, PAGES)
+KEYINDEX = {}  # key -> {code: path}
 
 def esc(s):
     return html.escape(s, quote=True)
@@ -28,33 +74,62 @@ def esc(s):
 def slugify(s):
     tr = str.maketrans("çğıöşüÇĞİÖŞÜ", "cgiosuCGIOSU")
     s = s.translate(tr).lower()
-    return re.sub(r"[^a-z0-9]+", "-", s).strip("-")
+    a = re.sub(r"[^a-z0-9]+", "-", s).strip("-")
+    if len(a) >= 3:
+        return a
+    return re.sub(r"[^\w]+", "-", s, flags=re.UNICODE).strip("-") or "bolum"
 
-APP_LD = {
-    "@context": "https://schema.org", "@type": "MobileApplication",
-    "name": "Jolly Roll - Parti Oyunları", "operatingSystem": "iOS",
-    "applicationCategory": "GameApplication", "inLanguage": "tr",
-    "url": SITE + "/", "installUrl": STORE,
-    "offers": {"@type": "Offer", "price": "0", "priceCurrency": "TRY"},
-    "description": "Arkadaşlarla ve çiftlerle tek telefonda oynanan parti oyunu: Saatli Bomba, Doğruluk mu Cesaret mi, Kim Daha Çok, Ben Hiç ve daha fazlası.",
-}
+def page_date(p):
+    return datetime.date.fromisoformat(p["date"]) if p.get("date") else TODAY
 
-def head(title, desc, path, ld_list, og_type="website"):
+def fmt_date(L, d):
+    return L["date"].format(d=d.day, m=L["months"][d.month - 1], y=d.year)
+
+def store(L, ct):
+    return f"{L['store']}?ct={L['ct']}{ct}"
+
+def page_path(L, slug):
+    return f"{L['prefix']}/{slug}/"
+
+def home_path(L):
+    return f"{L['prefix']}/"
+
+def page_key(code, p):
+    return p.get("key") or (TR_KEYS.get(p["slug"]) if code == "tr" else None)
+
+def hreflang_links(alts):
+    """alts: {code: path}. x-default = İngilizce, yoksa Türkçe."""
+    if not alts or len(alts) < 2:
+        return ""
+    out = [f'<link rel="alternate" hreflang="{c}" href="{SITE}{p}">' for c, p in alts.items()]
+    xd = alts.get("en") or alts.get("tr")
+    out.append(f'<link rel="alternate" hreflang="x-default" href="{SITE}{xd}">')
+    return "\n".join(out)
+
+def nav_href(L, code, key):
+    for p in CONTENT[code][1]:
+        if page_key(code, p) == key:
+            return page_path(L, p["slug"])
+    return home_path(L)
+
+def head(L, code, title, desc, path, ld_list, og_type="website", alts=None, robots="index,follow,max-image-preview:large"):
     url = SITE + path
     lds = "\n".join(f'<script type="application/ld+json">{json.dumps(x, ensure_ascii=False)}</script>' for x in ld_list)
+    navs = "".join(f'<a href="{nav_href(L, code, k)}">{esc(t)}</a>' for k, t in L["nav"])
     return f"""<!DOCTYPE html>
-<html lang="tr">
+<html lang="{code}" dir="{L['dir']}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>{esc(title)}</title>
 <meta name="description" content="{esc(desc)}">
 <link rel="canonical" href="{url}">
-<meta name="robots" content="index,follow,max-image-preview:large">
-<meta name="apple-itunes-app" content="app-id=6764370366">
+{hreflang_links(alts)}
+<meta name="robots" content="{robots}">
+<meta name="apple-itunes-app" content="app-id={APP_ID}">
 <meta name="theme-color" content="#1b1033">
 <meta property="og:type" content="{og_type}">
-<meta property="og:locale" content="tr_TR">
+<meta property="og:locale" content="{L['locale']}">
 <meta property="og:site_name" content="Jolly Roll">
 <meta property="og:title" content="{esc(title)}">
 <meta property="og:description" content="{esc(desc)}">
@@ -80,30 +155,35 @@ gtag('js',new Date());</script>
 </head>
 <body>
 <header class="site-header"><div class="container">
-  <a class="logo" href="/">Jolly <span>Roll</span></a>
+  <a class="logo" href="{home_path(L)}">Jolly <span>Roll</span></a>
   <nav class="nav">
-    <a href="/dogruluk-mu-cesaret-mi-sorulari/">Doğruluk mu Cesaret mi</a>
-    <a href="/ben-hic-sorulari/">Ben Hiç</a>
-    <a href="/evde-arkadaslarla-oynanacak-oyunlar/">Ev Oyunları</a>
-    <a class="btn btn-sm" href="{store('header')}">{APPLE} İndir</a>
+    {navs}
+    <a class="btn btn-sm" href="{store(L, 'header')}">{APPLE} {esc(L['download'])}</a>
   </nav>
 </div></header>
 """
 
-def footer(ct):
-    links = "".join(f'<a href="/{p["slug"]}/">{esc(p["nav"])}</a>' for p in PAGES)
+def lang_switch(current):
+    items = []
+    for c, L in LANGS.items():
+        cls = ' aria-current="true" style="color:var(--cream)"' if c == current else ""
+        items.append(f'<a href="{home_path(L)}" hreflang="{c}" lang="{c}"{cls}>{esc(L["name"])}</a>')
+    return "".join(items)
+
+def footer(L, code, ct):
+    links = "".join(f'<a href="{page_path(L, p["slug"])}">{esc(p["nav"])}</a>' for p in CONTENT[code][1])
     return f"""
 <footer class="site-footer"><div class="container">
   <div class="cols">
-    <div><a class="logo" href="/">Jolly <span>Roll</span></a><p style="margin-top:8px;max-width:320px">Arkadaşlarla ve çiftlerle tek telefonda oynanan parti oyunu. App Store'da ücretsiz.</p></div>
-    <div><h4>Soru listeleri ve oyunlar</h4>{links}</div>
-    <div><h4>Uygulama</h4><a href="{store(ct+'_footer')}">App Store'dan indir</a><a href="/#sss">Sık sorulan sorular</a><a href="/gizlilik/">Gizlilik</a></div>
+    <div><a class="logo" href="{home_path(L)}">Jolly <span>Roll</span></a><p style="margin-top:8px;max-width:320px">{esc(L['tagline'])}</p></div>
+    <div><h4>{esc(L['f_lists'])}</h4>{links}</div>
+    <div><h4>{esc(L['f_app'])}</h4><a href="{store(L, ct+'_footer')}">{esc(L['f_dl'])}</a><a href="{home_path(L)}#{L['faq_id']}">{esc(L['faq'])}</a><a href="/gizlilik/">{esc(L['privacy'])}</a></div>
+    <div><h4>{esc(L['langs'])}</h4>{lang_switch(code)}</div>
   </div>
-  <p style="margin-top:26px">© 2026 Jolly Roll. Apple ve App Store, Apple Inc.'in ticari markalarıdır.</p>
+  <p style="margin-top:26px">© 2026 Jolly Roll. {esc(L['tm'])}</p>
 </div></footer>
-<div class="sticky-cta"><a class="btn" href="{store(ct+'_sticky')}">{APPLE} Jolly Roll'u ücretsiz indir</a></div>
-<script>(function(){{try{{var u=new URLSearchParams(location.search).get('utm_content');if(!u)return;u=u.replace(/[^\w-]/g,'').slice(0,40);document.querySelectorAll('a[href*="apps.apple.com"]').forEach(function(a){{a.href=a.href.replace(/ct=[^&]*/,'ct=meta_'+u);}});}}catch(e){{}}}})();</script>
-<div id="jr-cookie" class="cookie" hidden><p>Siteyi geliştirmek ve reklamlarımızı ölçmek için çerez kullanıyoruz. <a href="/gizlilik/">Ayrıntılar</a></p><div><button type="button" class="btn btn-sm btn-ghost" data-c="no">Reddet</button><button type="button" class="btn btn-sm" data-c="yes">Kabul et</button></div></div>
+<div class="sticky-cta"><a class="btn" href="{store(L, ct+'_sticky')}">{APPLE} {esc(L['sticky'])}</a></div>
+<div id="jr-cookie" class="cookie" hidden><p>{esc(L['cookie'])} <a href="/gizlilik/">{esc(L['details'])}</a></p><div><button type="button" class="btn btn-sm btn-ghost" data-c="no">{esc(L['reject'])}</button><button type="button" class="btn btn-sm" data-c="yes">{esc(L['accept'])}</button></div></div>
 <script>(function(){{
 var PIX='3643245272517743';
 function px(){{if(window.fbq)return;!function(f,b,e,v,n,t,s){{if(f.fbq)return;n=f.fbq=function(){{n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)}};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init',PIX);fbq('track','PageView');}}
@@ -115,13 +195,14 @@ if(v==='yes'){{gtag('consent','update',{{ad_storage:'granted',ad_user_data:'gran
 document.addEventListener('click',function(e){{var a=e.target.closest&&e.target.closest('a[href*="apps.apple.com"]');if(!a)return;
 gtag('event','app_store_click',{{link_url:a.href,page_path:location.pathname}});if(window.fbq)fbq('track','Lead',{{content_name:'App Store'}});}},true);
 }})();</script>
+<script>(function(){{try{{var u=new URLSearchParams(location.search).get('utm_content');if(!u)return;u=u.replace(/[^\\w-]/g,'').slice(0,40);document.querySelectorAll('a[href*="apps.apple.com"]').forEach(function(a){{a.href=a.href.replace(/ct=[^&]*/,'ct=meta_'+u);}});}}catch(e){{}}}})();</script>
 </body>
 </html>
 """
 
-def inline_cta(text, sub, img, ct):
+def inline_cta(L, text, sub, img, ct):
     return f"""<div class="inline-cta"><img src="/assets/{img}" alt="" width="92" height="115" loading="lazy">
-<div><b>{esc(text)}</b><span>{esc(sub)}</span><a class="btn btn-sm" href="{store(ct)}">{APPLE} Ücretsiz indir</a></div></div>"""
+<div><b>{esc(text)}</b><span>{esc(sub)}</span><a class="btn btn-sm" href="{store(L, ct)}">{APPLE} {esc(L['free_dl'])}</a></div></div>"""
 
 def faq_html(faqs):
     return "".join(f"<details><summary>{esc(q)}</summary><p>{a}</p></details>" for q, a in faqs)
@@ -131,8 +212,16 @@ def faq_ld(faqs):
             "mainEntity": [{"@type": "Question", "name": q,
                             "acceptedAnswer": {"@type": "Answer", "text": re.sub("<[^>]+>", "", a)}} for q, a in faqs]}
 
-def build_page(p):
-    path = f"/{p['slug']}/"
+def write(path, text):
+    full = os.path.join(OUT, path.strip("/"), "index.html") if not path.endswith(".html") else os.path.join(OUT, path.strip("/"))
+    os.makedirs(os.path.dirname(full), exist_ok=True)
+    with open(full, "w", encoding="utf-8") as f:
+        f.write(text)
+
+def build_page(code, p):
+    L = LANGS[code]
+    PAGES = CONTENT[code][1]
+    path = page_path(L, p["slug"])
     ct = p["ct"]
     pd = page_date(p)
     blocks, toc = [], []
@@ -154,103 +243,110 @@ def build_page(p):
         blocks.append(part)
         if i == 0 or (i == len(p["sections"]) // 2 and len(p["sections"]) > 3):
             c = p["ctas"][0 if i == 0 else 1]
-            blocks.append(inline_cta(c[0], c[1], c[2], f"{ct}_{'ust' if i == 0 else 'orta'}"))
+            blocks.append(inline_cta(L, c[0], c[1], c[2], f"{ct}_{'ust' if i == 0 else 'orta'}"))
     if p.get("related"):
         rel = [x for s in p["related"] for x in PAGES if x["slug"] == s][:3]
     else:
         rel = [x for x in PAGES if x["slug"] != p["slug"]][:3]
-    related = "".join(f'<a class="card" href="/{r["slug"]}/"><div class="emoji">{r["emoji"]}</div><h3 style="margin-top:10px">{esc(r["nav"])}</h3><p>{esc(r["card"])}</p><span class="more">Listeyi aç →</span></a>' for r in rel)
+    related = "".join(f'<a class="card" href="{page_path(L, r["slug"])}"><div class="emoji">{r["emoji"]}</div><h3 style="margin-top:10px">{esc(r["nav"])}</h3><p>{esc(r["card"])}</p><span class="more">{esc(L["open_list"])}</span></a>' for r in rel)
     lds = [
         {"@context": "https://schema.org", "@type": "Article", "headline": p["h1"], "description": p["desc"],
-         "inLanguage": "tr", "datePublished": pd.isoformat(), "dateModified": pd.isoformat(),
+         "inLanguage": code, "datePublished": pd.isoformat(), "dateModified": pd.isoformat(),
          "author": {"@type": "Organization", "name": "Jolly Roll"},
          "publisher": {"@type": "Organization", "name": "Jolly Roll", "logo": {"@type": "ImageObject", "url": SITE + "/assets/og.jpg"}},
          "image": SITE + "/assets/og.jpg", "mainEntityOfPage": SITE + path},
         {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [
-            {"@type": "ListItem", "position": 1, "name": "Jolly Roll", "item": SITE + "/"},
+            {"@type": "ListItem", "position": 1, "name": "Jolly Roll", "item": SITE + home_path(L)},
             {"@type": "ListItem", "position": 2, "name": p["nav"], "item": SITE + path}]},
         faq_ld(p["faqs"]),
     ]
+    key = page_key(code, p)
+    alts = KEYINDEX.get(key) if key else None
     body = f"""
 <main>
 <div class="narrow article-head">
-  <div class="crumbs"><a href="/">Jolly Roll</a> › {esc(p['nav'])}</div>
+  <div class="crumbs"><a href="{home_path(L)}">Jolly Roll</a> › {esc(p['nav'])}</div>
   <h1>{esc(p['h1'])}</h1>
   <p class="lead">{p['lead']}</p>
-  <p class="updated">Güncellendi: {tr_date(pd)}</p>
-  <nav class="toc" aria-label="İçindekiler"><strong>İçindekiler</strong><ol>{''.join(toc)}<li><a href="#sss">Sık sorulan sorular</a></li></ol></nav>
+  <p class="updated">{esc(L['updated'])}: {fmt_date(L, pd)}</p>
+  <nav class="toc" aria-label="{esc(L['toc'])}"><strong>{esc(L['toc'])}</strong><ol>{''.join(toc)}<li><a href="#{L['faq_id']}">{esc(L['faq'])}</a></li></ol></nav>
 </div>
 <article class="narrow prose">
 {''.join(blocks)}
-{inline_cta(p['ctas'][-1][0], p['ctas'][-1][1], p['ctas'][-1][2], ct+'_alt')}
-<h2 id="sss">Sık sorulan sorular</h2>
+{inline_cta(L, p['ctas'][-1][0], p['ctas'][-1][1], p['ctas'][-1][2], ct+'_alt')}
+<h2 id="{L['faq_id']}">{esc(L['faq'])}</h2>
 {faq_html(p['faqs'])}
-<div class="related"><h2 style="margin-top:0">Bunlar da hoşuna gidebilir</h2><div class="grid grid-3">{related}</div></div>
+<div class="related"><h2 style="margin-top:0">{esc(L['related'])}</h2><div class="grid grid-3">{related}</div></div>
 </article>
 </main>"""
-    html_out = head(p["title"], p["desc"], path, lds, "article") + body + footer(ct)
-    d = os.path.join(OUT, p["slug"])
-    os.makedirs(d, exist_ok=True)
-    with open(os.path.join(d, "index.html"), "w", encoding="utf-8") as f:
-        f.write(html_out)
+    write(path, head(L, code, p["title"], p["desc"], path, lds, "article", alts) + body + footer(L, code, ct))
     return path, count
 
-def build_home():
-    h = HOME
+def build_home(code):
+    L = LANGS[code]
+    h, PAGES = CONTENT[code]
     modes = "".join(f'<div class="card"><div class="emoji">{m[0]}</div><h3 style="margin-top:10px">{esc(m[1])}</h3><p>{esc(m[2])}</p></div>' for m in h["modes"])
     steps = "".join(f'<div class="card"><h3>{esc(s[0])}</h3><p>{esc(s[1])}</p></div>' for s in h["steps"])
-    guides = "".join(f'<a class="card" href="/{p["slug"]}/"><div class="emoji">{p["emoji"]}</div><h3 style="margin-top:10px">{esc(p["nav"])}</h3><p>{esc(p["card"])}</p><span class="more">Listeyi aç →</span></a>' for p in PAGES)
+    guides = "".join(f'<a class="card" href="{page_path(L, p["slug"])}"><div class="emoji">{p["emoji"]}</div><h3 style="margin-top:10px">{esc(p["nav"])}</h3><p>{esc(p["card"])}</p><span class="more">{esc(L["open_list"])}</span></a>' for p in PAGES)
     shots = "".join(f'<img src="/assets/{x}" alt="{esc(a)}" width="540" height="675" loading="lazy">' for x, a in h["shots"])
-    lds = [APP_LD, faq_ld(h["faqs"]),
-           {"@context": "https://schema.org", "@type": "WebSite", "name": "Jolly Roll", "url": SITE + "/", "inLanguage": "tr"},
+    app_ld = {"@context": "https://schema.org", "@type": "MobileApplication", "name": L["app_name"], "operatingSystem": "iOS",
+              "applicationCategory": "GameApplication", "inLanguage": code, "url": SITE + home_path(L), "installUrl": L["store"],
+              "offers": {"@type": "Offer", "price": "0", "priceCurrency": L["currency"]}, "description": L["app_desc"]}
+    lds = [app_ld, faq_ld(h["faqs"]),
+           {"@context": "https://schema.org", "@type": "WebSite", "name": "Jolly Roll", "url": SITE + home_path(L), "inLanguage": code},
            {"@context": "https://schema.org", "@type": "Organization", "name": "Jolly Roll", "url": SITE + "/", "logo": SITE + "/assets/og.jpg"}]
+    alts = {c: home_path(LANGS[c]) for c in LANGS}
     body = f"""
 <main>
 <section class="hero"><div class="container">
   <div>
-    <span class="eyebrow">Arkadaş &amp; çift akşamları için</span>
-    <h1>Telefonu ortaya koy, <em>gece başlasın.</em></h1>
+    <span class="eyebrow">{L['eyebrow']}</span>
+    <h1>{L['h1']}</h1>
     <p class="lead">{h['lead']}</p>
-    <div class="ctas"><a class="btn" href="{store('home_hero')}">{APPLE} App Store'dan ücretsiz indir</a><a class="btn btn-ghost" href="#modlar">Modları gör</a></div>
-    <p class="meta">iPhone için · Ücretsiz indir · Türkçe</p>
+    <div class="ctas"><a class="btn" href="{store(L, 'home_hero')}">{APPLE} {esc(L['hero_cta'])}</a><a class="btn btn-ghost" href="#{L['modes_id']}">{esc(L['see_modes'])}</a></div>
+    <p class="meta">{esc(L['meta'])}</p>
   </div>
-  <div class="hero-art"><img src="/assets/bomba.jpg" alt="Jolly Roll Saatli Bomba modu" width="540" height="675"><img src="/assets/dcm.jpg" alt="Jolly Roll Doğruluk mu Cesaret mi modu" width="540" height="675"></div>
+  <div class="hero-art"><img src="/assets/bomba.jpg" alt="{esc(L['alt_bomb'])}" width="540" height="675"><img src="/assets/dcm.jpg" alt="{esc(L['alt_dcm'])}" width="540" height="675"></div>
 </div></section>
 
-<section id="modlar"><div class="container">
-  <h2 class="section-title">Her ortama bir mod</h2>
-  <p class="section-sub">Kalabalık bir ev partisi de olabilir, iki kişilik bir çift akşamı da. Jolly Roll'da hangi ortamdaysanız ona uygun bir oyun var.</p>
+<section id="{L['modes_id']}"><div class="container">
+  <h2 class="section-title">{esc(L['modes_t'])}</h2>
+  <p class="section-sub">{esc(L['modes_s'])}</p>
   <div class="grid grid-4">{modes}</div>
 </div></section>
 
 <section><div class="container">
-  <h2 class="section-title">Nasıl oynanır?</h2>
+  <h2 class="section-title">{esc(L['how_t'])}</h2>
   <div class="grid grid-3 steps">{steps}</div>
   <div class="shots">{shots}</div>
 </div></section>
 
 <section><div class="container">
-  <h2 class="section-title">Ücretsiz soru listeleri ve oyun fikirleri</h2>
-  <p class="section-sub">Uygulamayı indirmeden önce bile işinize yarasın diye hazırladık. Hepsi yazdırılabilir, ekran görüntüsü alınabilir, arkadaş grubuna atılabilir.</p>
+  <h2 class="section-title">{esc(L['guides_t'])}</h2>
+  <p class="section-sub">{esc(L['guides_s'])}</p>
   <div class="grid grid-3">{guides}</div>
 </div></section>
 
 <section><div class="container">
-  <div class="cta-band"><div><h2>Bu akşamın oyunu hazır.</h2><p>Jolly Roll'u indir, telefonu ortaya koy, gerisini oyun halletsin.</p></div><a class="btn" href="{store('home_band')}">{APPLE} Ücretsiz indir</a></div>
+  <div class="cta-band"><div><h2>{esc(L['band_t'])}</h2><p>{esc(L['band_s'])}</p></div><a class="btn" href="{store(L, 'home_band')}">{APPLE} {esc(L['free_dl'])}</a></div>
 </div></section>
 
-<section id="sss"><div class="narrow">
-  <h2 class="section-title">Sık sorulan sorular</h2>
+<section id="{L['faq_id']}"><div class="narrow">
+  <h2 class="section-title">{esc(L['faq'])}</h2>
   <div style="margin-top:18px">{faq_html(h['faqs'])}</div>
 </div></section>
 </main>"""
-    out = head(h["title"], h["desc"], "/", lds) + body + footer("home")
-    with open(os.path.join(OUT, "index.html"), "w", encoding="utf-8") as f:
-        f.write(out)
+    write(home_path(L), head(L, code, h["title"], h["desc"], home_path(L), lds, alts=alts) + body + footer(L, code, "home"))
 
-def build_misc(paths):
-    latest = max([TODAY] + [page_date(p) for p in PAGES])
-    urls = [("/", latest)] + [(f"/{p['slug']}/", page_date(p)) for p in PAGES] + [("/gizlilik/", TODAY)]
+def build_misc():
+    TR = LANGS["tr"]
+    urls = []
+    for code, L in LANGS.items():
+        h, PAGES = CONTENT[code]
+        latest = max([TODAY] + [page_date(p) for p in PAGES])
+        urls.append((home_path(L), latest))
+        urls += [(page_path(L, p["slug"]), page_date(p)) for p in PAGES]
+    urls.append(("/gizlilik/", TODAY))
     sm = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
     for u, d in urls:
         sm += f"  <url><loc>{SITE}{u}</loc><lastmod>{d.isoformat()}</lastmod></url>\n"
@@ -260,10 +356,10 @@ def build_misc(paths):
     open(os.path.join(OUT, "CNAME"), "w").write("jollyroll.online\n")
     open(os.path.join(OUT, ".nojekyll"), "w").write("")
 
-    gz = head("Gizlilik Politikası | Jolly Roll", "jollyroll.online web sitesinin gizlilik politikası.", "/gizlilik/", [])
-    gz += f"""<main><div class="narrow article-head"><div class="crumbs"><a href="/">Jolly Roll</a> › Gizlilik</div><h1>Gizlilik Politikası</h1><p class="updated">Güncellendi: {TODAY_TR}</p></div>
+    gz = head(TR, "tr", "Gizlilik Politikası | Jolly Roll", "jollyroll.online web sitesinin gizlilik politikası.", "/gizlilik/", [])
+    gz += f"""<main><div class="narrow article-head"><div class="crumbs"><a href="/">Jolly Roll</a> › Gizlilik</div><h1>Gizlilik Politikası</h1><p class="updated">Güncellendi: {fmt_date(TR, TODAY)}</p></div>
 <article class="narrow prose">
-<p>Bu sayfa, <b>jollyroll.online</b> web sitesini ziyaret ettiğinizde hangi bilgilerin işlendiğini açıklar. Jolly Roll uygulamasının gizlilik bilgileri için uygulamanın <a href="{STORE}">App Store sayfasındaki</a> “Uygulama Gizliliği” bölümüne bakabilirsiniz.</p>
+<p>Bu sayfa, <b>jollyroll.online</b> web sitesini ziyaret ettiğinizde hangi bilgilerin işlendiğini açıklar. Jolly Roll uygulamasının gizlilik bilgileri için uygulamanın <a href="{TR['store']}">App Store sayfasındaki</a> “Uygulama Gizliliği” bölümüne bakabilirsiniz.</p>
 <h2>Topladığımız bilgiler</h2>
 <p>Bu web sitesinde üyelik, form ya da yorum alanı yoktur; sizden ad, e-posta veya telefon gibi kişisel bilgi istemiyoruz.</p>
 <h2>Üçüncü taraf hizmetler</h2>
@@ -272,19 +368,28 @@ def build_misc(paths):
 <p>Siteyi nasıl kullandığınızı anlamak için Google Analytics, reklamlarımızın sonuçlarını ölçmek için Meta Pikseli kullanırız. Bu araçlar yalnızca sitenin altındaki bildirimde <b>“Kabul et”</b> seçtiğinizde çerez kullanır ve Meta Pikseli ancak onayınızdan sonra yüklenir. “Reddet” seçerseniz çerez bırakılmaz; Google Analytics bu durumda yalnızca kimlik içermeyen, çerezsiz sinyaller gönderebilir. Tercihinizi değiştirmek için tarayıcınızın site verilerini temizlemeniz yeterlidir.</p>
 <h2>Değişiklikler</h2>
 <p>Bu politikayı zaman zaman güncelleyebiliriz; güncel sürüm her zaman bu sayfada yer alır.</p>
-</article></main>""" + footer("gizlilik")
-    os.makedirs(os.path.join(OUT, "gizlilik"), exist_ok=True)
-    open(os.path.join(OUT, "gizlilik", "index.html"), "w", encoding="utf-8").write(gz)
-    nf = head("Sayfa bulunamadı | Jolly Roll", "Aradığın sayfa bulunamadı.", "/404.html", []).replace('<meta name="robots" content="index,follow,max-image-preview:large">', '<meta name="robots" content="noindex">')
-    nf += f'<main class="narrow article-head"><h1>Bu sayfa kaybolmuş 🎲</h1><p class="lead">Aradığın sayfayı bulamadık. <a href="/">Ana sayfaya dön</a> ya da oyuna başla.</p><p style="margin-top:20px"><a class="btn" href="{store("404")}">{APPLE} Jolly Roll\'u indir</a></p></main>' + footer("404")
-    open(os.path.join(OUT, "404.html"), "w", encoding="utf-8").write(nf)
+</article></main>""" + footer(TR, "tr", "gizlilik")
+    write("/gizlilik/", gz)
+    nf = head(TR, "tr", "Sayfa bulunamadı | Jolly Roll", "Aradığın sayfa bulunamadı.", "/404.html", [], robots="noindex")
+    nf += f'<main class="narrow article-head"><h1>Bu sayfa kaybolmuş 🎲</h1><p class="lead">Aradığın sayfayı bulamadık. <a href="/">Ana sayfaya dön</a> ya da oyuna başla.</p><p style="margin-top:20px"><a class="btn" href="{store(TR, "404")}">{APPLE} Jolly Roll\'u indir</a></p></main>' + footer(TR, "tr", "404")
+    write("/404.html", nf)
+
+def main():
+    load_langs()
+    for code, L in LANGS.items():
+        mod = importlib.import_module(L["module"])
+        CONTENT[code] = (mod.HOME, mod.PAGES)
+        for p in mod.PAGES:
+            k = page_key(code, p)
+            if k:
+                KEYINDEX.setdefault(k, {})[code] = page_path(L, p["slug"])
+    for code in LANGS:
+        for p in CONTENT[code][1]:
+            path, n = build_page(code, p)
+            print(f"{path}  {n} madde")
+        build_home(code)
+    build_misc()
+    print("tamam:", ", ".join(LANGS))
 
 if __name__ == "__main__":
-    paths = []
-    for p in PAGES:
-        path, n = build_page(p)
-        paths.append(path)
-        print(f"{path}  {n} madde")
-    build_home()
-    build_misc(paths)
-    print("tamam")
+    main()

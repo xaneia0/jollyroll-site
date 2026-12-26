@@ -113,3 +113,14 @@ footer h4{color:var(--cream);font-size:14px;margin-bottom:8px}
 .cookie p{margin:0;color:var(--muted)}
 .cookie div{display:flex;gap:8px}
 @media(min-width:821px){.cookie{bottom:18px}}
+/* RTL (Arapça) */
+[dir=rtl] ol.qlist li{padding:12px 54px 12px 14px}
+[dir=rtl] ol.qlist li::before{left:auto;right:10px}
+[dir=rtl] .toc ol,[dir=rtl] .prose ul.plain{padding-left:0;padding-right:20px}
+[dir=rtl] .steps .card::before{left:auto;right:22px}
+[dir=rtl] .hero-art img:nth-child(1){left:auto;right:0}
+[dir=rtl] .hero-art img:nth-child(2){right:auto;left:0}
+[dir=rtl] details summary::after{margin-right:auto}
+[dir=rtl] body,[dir=rtl] .hero h1,[dir=rtl] .section-title,[dir=rtl] .article-head h1,[dir=rtl] .prose h2{font-family:"Noto Kufi Arabic","Geeza Pro","Segoe UI",Tahoma,sans-serif}
+html[lang=ko] body{word-break:keep-all}
+html[lang=ko] .hero h1,html[lang=ko] .section-title,html[lang=ko] .article-head h1,html[lang=ko] .prose h2{font-family:"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;font-weight:800}
