@@ -63,10 +63,18 @@ def load_langs():
             ui.setdefault("dir", "ltr")
             ui.setdefault("ct", f"{code}_")
             ui["module"] = f"i18n.{code}"
+            for pg in getattr(mod, "PAGES", []):
+                pg.setdefault("date", ui.get("published", "2026-12-26"))
             LANGS[code] = ui
 
 CONTENT = {}   # code -> (HOME, PAGES)
 KEYINDEX = {}  # key -> {code: path}
+
+def asset(code, name):
+    """Dile özel görsel varsa onu kullan (assets/<dil>/<ad>), yoksa ortak görsel."""
+    if code and code != "tr" and os.path.exists(os.path.join(OUT, "assets", code, name)):
+        return f"/assets/{code}/{name}"
+    return f"/assets/{name}"
 
 def esc(s):
     return html.escape(s, quote=True)
@@ -134,7 +142,7 @@ def head(L, code, title, desc, path, ld_list, og_type="website", alts=None, robo
 <meta property="og:title" content="{esc(title)}">
 <meta property="og:description" content="{esc(desc)}">
 <meta property="og:url" content="{url}">
-<meta property="og:image" content="{SITE}/assets/og.jpg">
+<meta property="og:image" content="{SITE}{asset(code, 'og.jpg')}">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/assets/favicon-48.png" sizes="48x48" type="image/png">
@@ -201,7 +209,7 @@ gtag('event','app_store_click',{{link_url:a.href,page_path:location.pathname}});
 """
 
 def inline_cta(L, text, sub, img, ct):
-    return f"""<div class="inline-cta"><img src="/assets/{img}" alt="" width="92" height="115" loading="lazy">
+    return f"""<div class="inline-cta"><img src="{asset(L.get('prefix', '').strip('/'), img)}" alt="" width="92" height="115" loading="lazy">
 <div><b>{esc(text)}</b><span>{esc(sub)}</span><a class="btn btn-sm" href="{store(L, ct)}">{APPLE} {esc(L['free_dl'])}</a></div></div>"""
 
 def faq_html(faqs):
@@ -288,7 +296,7 @@ def build_home(code):
     modes = "".join(f'<div class="card"><div class="emoji">{m[0]}</div><h3 style="margin-top:10px">{esc(m[1])}</h3><p>{esc(m[2])}</p></div>' for m in h["modes"])
     steps = "".join(f'<div class="card"><h3>{esc(s[0])}</h3><p>{esc(s[1])}</p></div>' for s in h["steps"])
     guides = "".join(f'<a class="card" href="{page_path(L, p["slug"])}"><div class="emoji">{p["emoji"]}</div><h3 style="margin-top:10px">{esc(p["nav"])}</h3><p>{esc(p["card"])}</p><span class="more">{esc(L["open_list"])}</span></a>' for p in PAGES)
-    shots = "".join(f'<img src="/assets/{x}" alt="{esc(a)}" width="540" height="675" loading="lazy">' for x, a in h["shots"])
+    shots = "".join(f'<img src="{asset(code, x)}" alt="{esc(a)}" width="540" height="675" loading="lazy">' for x, a in h["shots"])
     app_ld = {"@context": "https://schema.org", "@type": "MobileApplication", "name": L["app_name"], "operatingSystem": "iOS",
               "applicationCategory": "GameApplication", "inLanguage": code, "url": SITE + home_path(L), "installUrl": L["store"],
               "offers": {"@type": "Offer", "price": "0", "priceCurrency": L["currency"]}, "description": L["app_desc"]}
@@ -306,7 +314,7 @@ def build_home(code):
     <div class="ctas"><a class="btn" href="{store(L, 'home_hero')}">{APPLE} {esc(L['hero_cta'])}</a><a class="btn btn-ghost" href="#{L['modes_id']}">{esc(L['see_modes'])}</a></div>
     <p class="meta">{esc(L['meta'])}</p>
   </div>
-  <div class="hero-art"><img src="/assets/bomba.jpg" alt="{esc(L['alt_bomb'])}" width="540" height="675"><img src="/assets/dcm.jpg" alt="{esc(L['alt_dcm'])}" width="540" height="675"></div>
+  <div class="hero-art"><img src="{asset(code, 'bomba.jpg')}" alt="{esc(L['alt_bomb'])}" width="540" height="675"><img src="{asset(code, 'dcm.jpg')}" alt="{esc(L['alt_dcm'])}" width="540" height="675"></div>
 </div></section>
 
 <section id="{L['modes_id']}"><div class="container">
