@@ -14,6 +14,9 @@ SITE = "https://jollyroll.online"
 APP_ID = "6764370366"
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 TODAY = datetime.date(2026, 12, 14)
+_now = datetime.date.today()
+SEO_YEAR = _now.year + 1 if _now.month == 12 and _now.day >= 15 else _now.year   # başlıklardaki {YEAR}
+ASSET_V = "20261228"   # style.css önbellek sürümü; CSS değişince artır
 
 TR_KEYS = {
     "dogruluk-mu-cesaret-mi-sorulari": "dcm",
@@ -76,6 +79,15 @@ def asset(code, name):
         return f"/assets/{code}/{name}"
     return f"/assets/{name}"
 
+def img_(code, name):
+    return img(code, name)
+
+def img(code, name):
+    """<img> için: WebP sürümü varsa onu ver (og görselleri hariç)."""
+    u = asset(code, name)
+    w = u.rsplit(".", 1)[0] + ".webp"
+    return w if os.path.exists(os.path.join(OUT, w.lstrip("/"))) else u
+
 def esc(s):
     return html.escape(s, quote=True)
 
@@ -87,7 +99,13 @@ def slugify(s):
         return a
     return re.sub(r"[^\w]+", "-", s, flags=re.UNICODE).strip("-") or "bolum"
 
+def page_pub(p):
+    return datetime.date.fromisoformat(p["date"]) if p.get("date") else TODAY
+
 def page_date(p):
+    """Son güncelleme: "updated" varsa o, yoksa yayın tarihi."""
+    if p.get("updated"):
+        return datetime.date.fromisoformat(p["updated"])
     return datetime.date.fromisoformat(p["date"]) if p.get("date") else TODAY
 
 def fmt_date(L, d):
@@ -148,10 +166,9 @@ def head(L, code, title, desc, path, ld_list, og_type="website", alts=None, robo
 <link rel="icon" href="/assets/favicon-48.png" sizes="48x48" type="image/png">
 <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
 <link rel="manifest" href="/site.webmanifest">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,900;1,900&family=Poppins:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/assets/style.css">
+<link rel="preload" href="/assets/fonts/playfair-display-latin-900-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/poppins-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/style.css?v={ASSET_V}">
 <script>window.dataLayer=window.dataLayer||[];function gtag(){{dataLayer.push(arguments);}}
 var jrC=null;try{{jrC=localStorage.getItem('jr_consent');}}catch(e){{}}
 gtag('consent','default',{{ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied',analytics_storage:'denied',wait_for_update:500}});
@@ -209,7 +226,7 @@ gtag('event','app_store_click',{{link_url:a.href,page_path:location.pathname}});
 """
 
 def inline_cta(L, text, sub, img, ct):
-    return f"""<div class="inline-cta"><img src="{asset(L.get('prefix', '').strip('/'), img)}" alt="" width="92" height="115" loading="lazy">
+    return f"""<div class="inline-cta"><img src="{img_(L.get('prefix', '').strip('/'), img)}" alt="" width="92" height="115" loading="lazy">
 <div><b>{esc(text)}</b><span>{esc(sub)}</span><a class="btn btn-sm" href="{store(L, ct)}">{APPLE} {esc(L['free_dl'])}</a></div></div>"""
 
 def faq_html(faqs):
@@ -259,7 +276,7 @@ def build_page(code, p):
     related = "".join(f'<a class="card" href="{page_path(L, r["slug"])}"><div class="emoji">{r["emoji"]}</div><h3 style="margin-top:10px">{esc(r["nav"])}</h3><p>{esc(r["card"])}</p><span class="more">{esc(L["open_list"])}</span></a>' for r in rel)
     lds = [
         {"@context": "https://schema.org", "@type": "Article", "headline": p["h1"], "description": p["desc"],
-         "inLanguage": code, "datePublished": pd.isoformat(), "dateModified": pd.isoformat(),
+         "inLanguage": code, "datePublished": page_pub(p).isoformat(), "dateModified": pd.isoformat(),
          "author": {"@type": "Organization", "name": "Jolly Roll"},
          "publisher": {"@type": "Organization", "name": "Jolly Roll", "logo": {"@type": "ImageObject", "url": SITE + "/assets/og.jpg"}},
          "image": SITE + "/assets/og.jpg", "mainEntityOfPage": SITE + path},
@@ -296,7 +313,7 @@ def build_home(code):
     modes = "".join(f'<div class="card"><div class="emoji">{m[0]}</div><h3 style="margin-top:10px">{esc(m[1])}</h3><p>{esc(m[2])}</p></div>' for m in h["modes"])
     steps = "".join(f'<div class="card"><h3>{esc(s[0])}</h3><p>{esc(s[1])}</p></div>' for s in h["steps"])
     guides = "".join(f'<a class="card" href="{page_path(L, p["slug"])}"><div class="emoji">{p["emoji"]}</div><h3 style="margin-top:10px">{esc(p["nav"])}</h3><p>{esc(p["card"])}</p><span class="more">{esc(L["open_list"])}</span></a>' for p in PAGES)
-    shots = "".join(f'<img src="{asset(code, x)}" alt="{esc(a)}" width="540" height="675" loading="lazy">' for x, a in h["shots"])
+    shots = "".join(f'<img src="{img(code, x)}" alt="{esc(a)}" width="540" height="675" loading="lazy">' for x, a in h["shots"])
     app_ld = {"@context": "https://schema.org", "@type": "MobileApplication", "name": L["app_name"], "operatingSystem": "iOS",
               "applicationCategory": "GameApplication", "inLanguage": code, "url": SITE + home_path(L), "installUrl": L["store"],
               "offers": {"@type": "Offer", "price": "0", "priceCurrency": L["currency"]}, "description": L["app_desc"]}
@@ -314,7 +331,7 @@ def build_home(code):
     <div class="ctas"><a class="btn" href="{store(L, 'home_hero')}">{APPLE} {esc(L['hero_cta'])}</a><a class="btn btn-ghost" href="#{L['modes_id']}">{esc(L['see_modes'])}</a></div>
     <p class="meta">{esc(L['meta'])}</p>
   </div>
-  <div class="hero-art"><img src="{asset(code, 'bomba.jpg')}" alt="{esc(L['alt_bomb'])}" width="540" height="675"><img src="{asset(code, 'dcm.jpg')}" alt="{esc(L['alt_dcm'])}" width="540" height="675"></div>
+  <div class="hero-art"><img src="{img(code, 'bomba.jpg')}" alt="{esc(L['alt_bomb'])}" width="540" height="675" fetchpriority="high"><img src="{img(code, 'dcm.jpg')}" alt="{esc(L['alt_dcm'])}" width="540" height="675"></div>
 </div></section>
 
 <section id="{L['modes_id']}"><div class="container">
@@ -386,6 +403,10 @@ def main():
     load_langs()
     for code, L in LANGS.items():
         mod = importlib.import_module(L["module"])
+        for p in mod.PAGES:
+            for k in ("title", "h1", "desc", "card", "nav"):
+                if isinstance(p.get(k), str):
+                    p[k] = p[k].replace("{YEAR}", str(SEO_YEAR))
         CONTENT[code] = (mod.HOME, mod.PAGES)
         for p in mod.PAGES:
             k = page_key(code, p)

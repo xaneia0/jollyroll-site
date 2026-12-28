@@ -216,6 +216,8 @@ async def main(codes):
                 if name != "og":
                     im = im.resize((540, 675), Image.LANCZOS)
                 im.save(out / f"{name}.jpg", quality=86)
+                if name != "og":
+                    im.save(out / f"{name}.webp", "WEBP", quality=80, method=6)
             print("ok", code)
         await br.close()
 
