@@ -28,6 +28,7 @@ Ara hedefler: Şubat 2027 sonu ~200/ay, Nisan 2027 sonu ~500/ay, Haziran 2027 ~1
 - /dogum-gunu-oyunlari/ (22 Ara 2026) — 20 oyun + 40 soru
 - /iki-dogru-bir-yalan/ (22 Ara 2026) — kurallar + 100 örnek cümle
 - /arkadaslara-sorulacak-sorular/ (22 Ara 2026) — 100 soru
+- /sise-cevirmece-sorulari/ (29 Ara 2026) — kurallar, 5 oynanış, 60 soru + 20 görev (80 madde)
 
 ## Anahtar kelime haritası (Google öneri verisi, 28 Ara 2026)
 | Sayfa | Ana kelime | Yan kelimeler (başlık/H2/SSS'de geçmeli) |
@@ -41,12 +42,12 @@ Ara hedefler: Şubat 2027 sonu ~200/ay, Nisan 2027 sonu ~500/ay, Haziran 2027 ~1
 | evde-arkadaslarla-oynanacak-oyunlar | evde arkadaşlarla oynanacak oyunlar | evde oynanacak oyunlar 2/3/4 kişilik, malzemesiz, grup oyunları evde, yetişkin |
 | hangisini-tercih-edersin-sorulari | hangisini tercih edersin soruları | zor, komik, sevgili, oyunu |
 | iki-dogru-bir-yalan | iki doğru bir yalan oyunu | nasıl oynanır, örnekler |
+| sise-cevirmece-sorulari | şişe çevirmece soruları | şişe çevirmece oyunu, nasıl oynanır, görevleri, komik |
 | dogum-gunu-oyunlari | doğum günü oyunları | yetişkin, evde, parti oyunları |
 | kiz-kiza-oynanacak-oyunlar | kız kıza oynanacak oyunlar | evde kız kıza, pijama partisi |
 | ana sayfa | jolly roll / telefonla oynanan grup oyunları | arkadaş oyunları, tek telefon |
 
 ## Sıradaki konular (yukarıdan aşağı)
-0. (veriyle öne alındı) sise-cevirmece-sorulari — "şişe çevirmece soruları / oyunu / nasıl oynanır" güçlü öneri; DC sayfasına iç link
 0. (veriyle öne alındı) komik-ceza-fikirleri — "ceza fikirleri, komik ceza fikirleri, ceza fikirleri oyun"; tüm oyun sayfalarına iç link
 1. sevgiliyle-oynanacak-oyunlar — Sevgiliyle oynanacak oyunlar (öneriler: "yüz yüze", "soru cevap", "sözlü", "telefondan") (Sevgililer Günü sayfasından önce yayınlanırsa ona iç link verir)
 2. telefonla-oynanan-parti-oyunlari — Telefonla oynanan grup oyunları
@@ -70,3 +71,4 @@ Ara hedefler: Şubat 2027 sonu ~200/ay, Nisan 2027 sonu ~500/ay, Haziran 2027 ~1
   Trafik (28 Ara): GA4 son 28 gün 1 oturum (çerez onayı varsayılan reddedildiği için GA neredeyse hiç saymıyor), Search Console 13–26 Ara: 16 gösterim, 2 tıklama; dizinde 2 sayfa, 12 sayfa "keşfedildi, dizine eklenmedi".
 - 28 Ara 2026: Teknik + kelime çalışması. Google öneri verisiyle kelime haritası çıkarıldı (yukarıda). 7 sayfaya yeni bölüm eklendi: DC (zor doğruluk soruları 20, sevgiliye cesaret görevleri 10 → 130), Ben Hiç (zor 15 → 115), Kim Daha Çok (sevgililer 15 → 95), Çiftler (evli çiftler 15 → 95), Sevgiliye (zor 15 → 115), Arkadaşa (zor 15 → 115), Evde oyunlar (2/3/4/5+ kişilik rehberi). Başlıklar ≤60, açıklamalar ≤155 karaktere çekildi; çiftler sayfasından "sevgiliye sorulacak" çıkarıldı (yamyamlık). Ana sayfa başlığı "Arkadaş Oyunları – Tek Telefonla Oynanan Grup Oyunu". Google Fonts kaldırıldı (fontlar kendi sunucumuzda, preload), görseller WebP (%55 küçük), hero görseline fetchpriority, {YEAR} ve "updated" alanı eklendi.
 - 28 Ara 2026: Search Console'da 9 sayfa için dizine ekleme istendi (DC, sevgiliye, ben hiç, arkadaşa, evde oyunlar, çiftler, kim daha çok, hangisini, iki doğru). Durum: yalnız DC sayfası dizindeydi; diğerleri "Google'da yok" (bir kısmı "URL bilinmiyor"). Sırada (günlük kota ~10): kız kıza, doğum günü, yılbaşı, ardından /en/ ve diğer dillerin ana sayfaları.
+- 29 Ara 2026: 1 sayfa eklendi (şişe çevirmece: kurallar, 5 oynanış, 80 soru/görev; ct seo_sise). Haftalık görev 2–3 sayfa diyor ama buradaki kurala (dizin <10 iken haftada 1) uyuldu. DC sayfasının "nasıl oynanır" bölümüne şişe çevirmece iç linki eklendi (updated 29 Ara). Sıradaki: komik-ceza-fikirleri (şişe çevirmece sayfasının ipuçları bölümünden de link verilmeli).
